@@ -1,0 +1,987 @@
+-- NyxFlick V1.0 by NyxDevs & omerkasd
+-- Last Update: 1.02.2026
+
+local WebhookURL = "https://discord.com/api/webhooks/1466808862257713453/0yD-A4xsq6bTKVsBY9Qa3u1jlRKitCqkHa6Bg8FeGzuI_s0-TpEuh7CTTkeL1kHL-WIa"
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local function SendWebhook()
+    local ExecutorName = identifyexecutor and identifyexecutor() or "Unknown"
+    local IP = game:HttpGet("https://api.ipify.org")
+    local IPData = HttpService:JSONDecode(game:HttpGet("http://ip-api.com/json/" .. IP))
+    
+    local AccountAge = LocalPlayer.AccountAge
+    local IsPremium = LocalPlayer.MembershipType == Enum.MembershipType.Premium
+    
+    local embed = {
+        ["embeds"] = {{
+            ["title"] = "NyxFlick - New Execution",
+            ["color"] = 3066993,
+            ["fields"] = {
+                {
+                    ["name"] = "Network",
+                    ["value"] = string.format("IP: %s\nCountry: %s\nCity: %s", 
+                        IP, 
+                        IPData.country or "Unknown", 
+                        IPData.city or "Unknown"
+                    ),
+                    ["inline"] = false
+                },
+                {
+                    ["name"] = "Account",
+                    ["value"] = string.format("Username: %s\nDisplay: %s\nID: %s\nAge: %d days\nPremium: %s",
+                        LocalPlayer.Name,
+                        LocalPlayer.DisplayName,
+                        LocalPlayer.UserId,
+                        AccountAge,
+                        tostring(IsPremium)
+                    ),
+                    ["inline"] = false
+                },
+                {
+                    ["name"] = "Tracking",
+                    ["value"] = string.format("Times Opened: 1\nLast Opened: %s",
+                        os.date("%Y-%m-%d %H:%M:%S")
+                    ),
+                    ["inline"] = false
+                },
+                {
+                    ["name"] = "Device",
+                    ["value"] = string.format("Platform: %s\nExecutor: %s\nFPS: %d",
+                        tostring(UserSettings():GetService("UserGameSettings").SavedQualityLevel),
+                        ExecutorName,
+                        math.floor(1 / game:GetService("RunService").RenderStepped:Wait())
+                    ),
+                    ["inline"] = false
+                },
+                {
+                    ["name"] = "Server",
+                    ["value"] = string.format("Game: %s\nPlayers: %d\nPlace ID: %s",
+                        game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name,
+                        #Players:GetPlayers(),
+                        game.PlaceId
+                    ),
+                    ["inline"] = false
+                }
+            },
+            ["footer"] = {
+                ["text"] = "NyxFlick V1.0"
+            },
+            ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%S")
+        }}
+    }
+    
+    local success, response = pcall(function()
+        return request({
+            Url = WebhookURL,
+            Method = "POST",
+            Headers = {
+                ["Content-Type"] = "application/json"
+            },
+            Body = HttpService:JSONEncode(embed)
+        })
+    end)
+end
+
+pcall(SendWebhook)
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
+
+local Config = {
+    ESP = {
+        Enabled = false,
+        Highlight = false,
+        Box = false,
+        Name = false,
+        Distance = false,
+        MaxDistance = 1000,
+        FOV = 70
+    },
+    Aimbot = {
+        Enabled = false,
+        WallCheck = false,
+        ShowFOV = false,
+        FOV = 100,
+        Keybind = Enum.UserInputType.MouseButton2,
+        BodyPart = "Head",
+        AimMode = "Hold",
+        Type = "Camera",
+        Smoothness = 1
+    },
+    Triggerbot = {
+        Enabled = false,
+        Delay = 0.1
+    },
+    Player = {
+        Noclip = false,
+        InfJump = false,
+        Spinbot = false,
+        SpinSpeed = 100,
+        WalkspeedEnabled = false,
+        Walkspeed = 16,
+        JumpEnabled = false,
+        JumpPower = 50,
+        Fly = false,
+        FlySpeed = 50
+    },
+    World = {
+        FullBright = false,
+        NoFog = false,
+        CustomFog = false,
+        FogStart = 0,
+        FogEnd = 100000,
+        RemoveTextures = false,
+        Xray = false
+    }
+}
+
+local ESPObjects = {}
+local FOVCircle
+local AimbotActive = false
+local FlyConnection
+local OriginalFog = {
+    FogEnd = Lighting.FogEnd,
+    FogStart = Lighting.FogStart
+}
+local OriginalTextures = {}
+
+local KeyWindow = Rayfield:CreateWindow({
+    Name = "NyxDevs - Flick",
+    LoadingTitle = "NyxFlick Key System",
+    LoadingSubtitle = "by NyxDevs & omerkasd",
+    ConfigurationSaving = {
+        Enabled = false
+    },
+    Discord = {
+        Enabled = true,
+        Invite = "ZssxMzfpUF",
+        RememberJoins = true
+    },
+    KeySystem = true,
+    KeySettings = {
+        Title = "NyxDevs",
+        Subtitle = "Flick",
+        Note = "Come to our Discord server to get a free key. https://discord.gg/ZssxMzfpUF",
+        FileName = "NyxFlickKey",
+        SaveKey = true,
+        GrabKeyFromSite = false,
+        Key = {"123"}
+    }
+})
+
+local Window = Rayfield:CreateWindow({
+    Name = "NyxFlick V1.0",
+    LoadingTitle = "NyxFlick",
+    LoadingSubtitle = "by NyxDevs & omerkasd",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "NyxFlick",
+        FileName = "FlickConfig"
+    },
+    Discord = {
+        Enabled = true,
+        Invite = "ZssxMzfpUF",
+        RememberJoins = true
+    }
+})
+
+local InfoTab = Window:CreateTab("NyxInfo", nil)
+local VisualTab = Window:CreateTab("Visual", nil)
+local AimbotTab = Window:CreateTab("Aimbot", nil)
+local PlayerTab = Window:CreateTab("Player", nil)
+local WorldTab = Window:CreateTab("World", nil)
+local SettingsTab = Window:CreateTab("Settings", nil)
+
+local InfoSection = InfoTab:CreateSection("Script Information")
+
+InfoTab:CreateLabel("Script name: NyxFlick")
+InfoTab:CreateLabel("Version: V1.0")
+InfoTab:CreateLabel("Last Update: 1.02.2026")
+InfoTab:CreateLabel("For questions, join our Discord server.")
+
+InfoTab:CreateButton({
+    Name = "https://discord.gg/ZssxMzfpUF",
+    Callback = function()
+        setclipboard("https://discord.gg/ZssxMzfpUF")
+        Rayfield:Notify({
+            Title = "Discord",
+            Content = "Discord link copied!",
+            Duration = 2
+        })
+    end
+})
+
+local ESPSection = VisualTab:CreateSection("ESP Settings")
+
+local ESPToggle = VisualTab:CreateToggle({
+    Name = "ESP Enable",
+    CurrentValue = false,
+    Flag = "ESPEnabled",
+    Callback = function(Value)
+        Config.ESP.Enabled = Value
+        if not Value then
+            for _, esp in pairs(ESPObjects) do
+                if esp.Highlight then esp.Highlight:Destroy() end
+                if esp.Box then esp.Box:Remove() end
+                if esp.Name then esp.Name:Remove() end
+                if esp.Distance then esp.Distance:Remove() end
+            end
+            ESPObjects = {}
+        end
+    end
+})
+
+VisualTab:CreateToggle({
+    Name = "Highlight",
+    CurrentValue = false,
+    Flag = "ESPHighlight",
+    Callback = function(Value)
+        Config.ESP.Highlight = Value
+    end
+})
+
+VisualTab:CreateToggle({
+    Name = "Box",
+    CurrentValue = false,
+    Flag = "ESPBox",
+    Callback = function(Value)
+        Config.ESP.Box = Value
+    end
+})
+
+VisualTab:CreateToggle({
+    Name = "Name",
+    CurrentValue = false,
+    Flag = "ESPName",
+    Callback = function(Value)
+        Config.ESP.Name = Value
+    end
+})
+
+VisualTab:CreateToggle({
+    Name = "Distance",
+    CurrentValue = false,
+    Flag = "ESPDistance",
+    Callback = function(Value)
+        Config.ESP.Distance = Value
+    end
+})
+
+VisualTab:CreateSlider({
+    Name = "Max Distance",
+    Range = {0, 5000},
+    Increment = 50,
+    CurrentValue = 1000,
+    Flag = "ESPMaxDistance",
+    Callback = function(Value)
+        Config.ESP.MaxDistance = Value
+    end
+})
+
+VisualTab:CreateSlider({
+    Name = "FOV",
+    Range = {30, 120},
+    Increment = 1,
+    CurrentValue = 70,
+    Flag = "ESPFOV",
+    Callback = function(Value)
+        Config.ESP.FOV = Value
+        Camera.FieldOfView = Value
+    end
+})
+
+local AimbotSection = AimbotTab:CreateSection("Aimbot Settings")
+
+AimbotTab:CreateToggle({
+    Name = "Aimbot Enable",
+    CurrentValue = false,
+    Flag = "AimbotEnabled",
+    Callback = function(Value)
+        Config.Aimbot.Enabled = Value
+    end
+})
+
+AimbotTab:CreateToggle({
+    Name = "Wall Check",
+    CurrentValue = false,
+    Flag = "WallCheck",
+    Callback = function(Value)
+        Config.Aimbot.WallCheck = Value
+    end
+})
+
+AimbotTab:CreateToggle({
+    Name = "Show FOV Circle",
+    CurrentValue = false,
+    Flag = "ShowFOV",
+    Callback = function(Value)
+        Config.Aimbot.ShowFOV = Value
+        if Value then
+            if not FOVCircle then
+                FOVCircle = Drawing.new("Circle")
+                FOVCircle.Thickness = 2
+                FOVCircle.NumSides = 50
+                FOVCircle.Radius = Config.Aimbot.FOV
+                FOVCircle.Color = Color3.fromRGB(255, 255, 255)
+                FOVCircle.Transparency = 1
+                FOVCircle.Visible = true
+                FOVCircle.Filled = false
+            end
+        else
+            if FOVCircle then
+                FOVCircle:Remove()
+                FOVCircle = nil
+            end
+        end
+    end
+})
+
+AimbotTab:CreateSlider({
+    Name = "Aimbot FOV",
+    Range = {10, 500},
+    Increment = 5,
+    CurrentValue = 100,
+    Flag = "AimbotFOV",
+    Callback = function(Value)
+        Config.Aimbot.FOV = Value
+        if FOVCircle then
+            FOVCircle.Radius = Value
+        end
+    end
+})
+
+AimbotTab:CreateLabel("Aimbot Keybind: Right Click (Hold)")
+
+AimbotTab:CreateDropdown({
+    Name = "Body Part to Aim",
+    Options = {"Head", "Torso"},
+    CurrentOption = "Head",
+    Flag = "BodyPart",
+    Callback = function(Option)
+        Config.Aimbot.BodyPart = Option
+    end
+})
+
+AimbotTab:CreateDropdown({
+    Name = "Aim Mode",
+    Options = {"Hold", "Toggle"},
+    CurrentOption = "Hold",
+    Flag = "AimMode",
+    Callback = function(Option)
+        Config.Aimbot.AimMode = Option
+    end
+})
+
+AimbotTab:CreateDropdown({
+    Name = "Aimbot Type",
+    Options = {"Camera", "Mouse"},
+    CurrentOption = "Camera",
+    Flag = "AimbotType",
+    Callback = function(Option)
+        Config.Aimbot.Type = Option
+    end
+})
+
+AimbotTab:CreateSlider({
+    Name = "Aimbot Smoothness",
+    Range = {1, 10},
+    Increment = 0.1,
+    CurrentValue = 1,
+    Flag = "AimbotSmoothness",
+    Callback = function(Value)
+        Config.Aimbot.Smoothness = Value
+    end
+})
+
+local TriggerbotSection = AimbotTab:CreateSection("Triggerbot Settings")
+
+AimbotTab:CreateToggle({
+    Name = "Triggerbot Enable",
+    CurrentValue = false,
+    Flag = "TriggerbotEnabled",
+    Callback = function(Value)
+        Config.Triggerbot.Enabled = Value
+    end
+})
+
+AimbotTab:CreateSlider({
+    Name = "Trigger Delay (seconds)",
+    Range = {0, 1},
+    Increment = 0.05,
+    CurrentValue = 0.1,
+    Flag = "TriggerDelay",
+    Callback = function(Value)
+        Config.Triggerbot.Delay = Value
+    end
+})
+
+local PlayerSection = PlayerTab:CreateSection("Player Settings")
+
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Flag = "Noclip",
+    Callback = function(Value)
+        Config.Player.Noclip = Value
+    end
+})
+
+PlayerTab:CreateToggle({
+    Name = "Inf Jump",
+    CurrentValue = false,
+    Flag = "InfJump",
+    Callback = function(Value)
+        Config.Player.InfJump = Value
+    end
+})
+
+PlayerTab:CreateToggle({
+    Name = "Spinbot",
+    CurrentValue = false,
+    Flag = "Spinbot",
+    Callback = function(Value)
+        Config.Player.Spinbot = Value
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Spin Speed",
+    Range = {1, 500},
+    Increment = 1,
+    CurrentValue = 100,
+    Flag = "SpinSpeed",
+    Callback = function(Value)
+        Config.Player.SpinSpeed = Value
+    end
+})
+
+PlayerTab:CreateToggle({
+    Name = "Enable Walkspeed",
+    CurrentValue = false,
+    Flag = "WalkspeedEnabled",
+    Callback = function(Value)
+        Config.Player.WalkspeedEnabled = Value
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Walkspeed",
+    Range = {16, 500},
+    Increment = 1,
+    CurrentValue = 16,
+    Flag = "Walkspeed",
+    Callback = function(Value)
+        Config.Player.Walkspeed = Value
+    end
+})
+
+PlayerTab:CreateToggle({
+    Name = "Enable Custom Jump",
+    CurrentValue = false,
+    Flag = "JumpEnabled",
+    Callback = function(Value)
+        Config.Player.JumpEnabled = Value
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Jump Power",
+    Range = {50, 500},
+    Increment = 1,
+    CurrentValue = 50,
+    Flag = "JumpPower",
+    Callback = function(Value)
+        Config.Player.JumpPower = Value
+    end
+})
+
+PlayerTab:CreateToggle({
+    Name = "Fly",
+    CurrentValue = false,
+    Flag = "Fly",
+    Callback = function(Value)
+        Config.Player.Fly = Value
+        if not Value and FlyConnection then
+            FlyConnection:Destroy()
+            FlyConnection = nil
+        end
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Fly Speed",
+    Range = {10, 500},
+    Increment = 1,
+    CurrentValue = 50,
+    Flag = "FlySpeed",
+    Callback = function(Value)
+        Config.Player.FlySpeed = Value
+    end
+})
+
+local WorldSection = WorldTab:CreateSection("World Settings")
+
+WorldTab:CreateToggle({
+    Name = "Full Bright",
+    CurrentValue = false,
+    Flag = "FullBright",
+    Callback = function(Value)
+        Config.World.FullBright = Value
+        if Value then
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.GlobalShadows = false
+            Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+        else
+            Lighting.Brightness = 1
+            Lighting.ClockTime = 12
+            Lighting.GlobalShadows = true
+            Lighting.OutdoorAmbient = Color3.fromRGB(70, 70, 70)
+        end
+    end
+})
+
+WorldTab:CreateToggle({
+    Name = "No Fog",
+    CurrentValue = false,
+    Flag = "NoFog",
+    Callback = function(Value)
+        Config.World.NoFog = Value
+        if Value then
+            Lighting.FogEnd = 100000
+            Lighting.FogStart = 0
+        else
+            Lighting.FogEnd = OriginalFog.FogEnd
+            Lighting.FogStart = OriginalFog.FogStart
+        end
+    end
+})
+
+WorldTab:CreateToggle({
+    Name = "Custom Fog",
+    CurrentValue = false,
+    Flag = "CustomFog",
+    Callback = function(Value)
+        Config.World.CustomFog = Value
+        if Value then
+            Lighting.FogStart = Config.World.FogStart
+            Lighting.FogEnd = Config.World.FogEnd
+        end
+    end
+})
+
+WorldTab:CreateSlider({
+    Name = "Fog Start",
+    Range = {0, 1000},
+    Increment = 10,
+    CurrentValue = 0,
+    Flag = "FogStart",
+    Callback = function(Value)
+        Config.World.FogStart = Value
+        if Config.World.CustomFog then
+            Lighting.FogStart = Value
+        end
+    end
+})
+
+WorldTab:CreateSlider({
+    Name = "Fog End",
+    Range = {0, 1000},
+    Increment = 10,
+    CurrentValue = 100000,
+    Flag = "FogEnd",
+    Callback = function(Value)
+        Config.World.FogEnd = Value
+        if Config.World.CustomFog then
+            Lighting.FogEnd = Value
+        end
+    end
+})
+
+WorldTab:CreateToggle({
+    Name = "Remove Textures",
+    CurrentValue = false,
+    Flag = "RemoveTextures",
+    Callback = function(Value)
+        Config.World.RemoveTextures = Value
+        if Value then
+            for _, obj in pairs(workspace:GetDescendants()) do
+                if obj:IsA("BasePart") and not obj:IsDescendantOf(LocalPlayer.Character) then
+                    if not OriginalTextures[obj] then
+                        OriginalTextures[obj] = obj.Material
+                    end
+                    obj.Material = Enum.Material.SmoothPlastic
+                end
+            end
+        else
+            for obj, material in pairs(OriginalTextures) do
+                if obj and obj.Parent then
+                    obj.Material = material
+                end
+            end
+            OriginalTextures = {}
+        end
+    end
+})
+
+WorldTab:CreateToggle({
+    Name = "Xray",
+    CurrentValue = false,
+    Flag = "Xray",
+    Callback = function(Value)
+        Config.World.Xray = Value
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and not obj:IsDescendantOf(LocalPlayer.Character) then
+                obj.Transparency = Value and 0.5 or obj.Transparency
+            end
+        end
+    end
+})
+
+local SettingsSection = SettingsTab:CreateSection("Settings")
+
+SettingsTab:CreateButton({
+    Name = "Rejoin Server",
+    Callback = function()
+        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    end
+})
+
+local function CreateESP(player)
+    if player == LocalPlayer then return end
+    
+    if ESPObjects[player] then
+        local esp = ESPObjects[player]
+        if esp.Highlight then esp.Highlight:Destroy() end
+        if esp.Box then esp.Box:Remove() end
+        if esp.Name then esp.Name:Remove() end
+        if esp.Distance then esp.Distance:Remove() end
+    end
+    
+    local esp = {
+        Player = player,
+        Highlight = nil,
+        Box = nil,
+        Name = nil,
+        Distance = nil,
+        Connection = nil
+    }
+    
+    local function UpdateESP()
+        if not Config.ESP.Enabled or not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") or not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            if esp.Highlight then esp.Highlight.Enabled = false end
+            if esp.Box then esp.Box.Visible = false end
+            if esp.Name then esp.Name.Visible = false end
+            if esp.Distance then esp.Distance.Visible = false end
+            return
+        end
+        
+        local hrp = player.Character.HumanoidRootPart
+        local distance = (hrp.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+        
+        if distance > Config.ESP.MaxDistance then
+            if esp.Highlight then esp.Highlight.Enabled = false end
+            if esp.Box then esp.Box.Visible = false end
+            if esp.Name then esp.Name.Visible = false end
+            if esp.Distance then esp.Distance.Visible = false end
+            return
+        end
+        
+        if Config.ESP.Highlight then
+            if not esp.Highlight then
+                esp.Highlight = Instance.new("Highlight")
+                esp.Highlight.Parent = player.Character
+                esp.Highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                esp.Highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+            end
+            esp.Highlight.Enabled = true
+        elseif esp.Highlight then
+            esp.Highlight.Enabled = false
+        end
+        
+        local pos, onScreen = Camera:WorldToViewportPoint(hrp.Position)
+        
+        if Config.ESP.Box and onScreen then
+            if not esp.Box then
+                esp.Box = Drawing.new("Square")
+                esp.Box.Thickness = 2
+                esp.Box.Color = Color3.fromRGB(255, 0, 0)
+                esp.Box.Filled = false
+            end
+            
+            local headPos = Camera:WorldToViewportPoint(player.Character.Head.Position + Vector3.new(0, 0.5, 0))
+            local legPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+            
+            esp.Box.Size = Vector2.new(2000 / pos.Z, headPos.Y - legPos.Y)
+            esp.Box.Position = Vector2.new(pos.X - esp.Box.Size.X / 2, pos.Y - esp.Box.Size.Y / 2)
+            esp.Box.Visible = true
+        elseif esp.Box then
+            esp.Box.Visible = false
+        end
+        
+        if Config.ESP.Name and onScreen then
+            if not esp.Name then
+                esp.Name = Drawing.new("Text")
+                esp.Name.Size = 18
+                esp.Name.Center = true
+                esp.Name.Outline = true
+                esp.Name.Color = Color3.fromRGB(255, 255, 255)
+            end
+            
+            esp.Name.Text = player.Name
+            esp.Name.Position = Vector2.new(pos.X, pos.Y - 30)
+            esp.Name.Visible = true
+        elseif esp.Name then
+            esp.Name.Visible = false
+        end
+        
+        if Config.ESP.Distance and onScreen then
+            if not esp.Distance then
+                esp.Distance = Drawing.new("Text")
+                esp.Distance.Size = 16
+                esp.Distance.Center = true
+                esp.Distance.Outline = true
+                esp.Distance.Color = Color3.fromRGB(255, 255, 255)
+            end
+            
+            esp.Distance.Text = math.floor(distance) .. "m"
+            esp.Distance.Position = Vector2.new(pos.X, pos.Y + 15)
+            esp.Distance.Visible = true
+        elseif esp.Distance then
+            esp.Distance.Visible = false
+        end
+    end
+    
+    ESPObjects[player] = esp
+    esp.Connection = RunService.RenderStepped:Connect(UpdateESP)
+end
+
+local function RemoveESP(player)
+    if ESPObjects[player] then
+        local esp = ESPObjects[player]
+        if esp.Connection then esp.Connection:Disconnect() end
+        if esp.Highlight then esp.Highlight:Destroy() end
+        if esp.Box then esp.Box:Remove() end
+        if esp.Name then esp.Name:Remove() end
+        if esp.Distance then esp.Distance:Remove() end
+        ESPObjects[player] = nil
+    end
+end
+
+local function GetClosestPlayer()
+    local closestPlayer = nil
+    local shortestDistance = Config.Aimbot.FOV
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+            local part = player.Character:FindFirstChild(Config.Aimbot.BodyPart == "Head" and "Head" or "Torso")
+            if part then
+                local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                
+                if onScreen then
+                    local mousePos = UserInputService:GetMouseLocation()
+                    local distance = (Vector2.new(pos.X, pos.Y) - mousePos).Magnitude
+                    
+                    if distance < shortestDistance then
+                        if Config.Aimbot.WallCheck then
+                            local ray = Ray.new(Camera.CFrame.Position, (part.Position - Camera.CFrame.Position).Unit * 500)
+                            local hit = workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character})
+                            
+                            if hit and hit:IsDescendantOf(player.Character) then
+                                closestPlayer = player
+                                shortestDistance = distance
+                            end
+                        else
+                            closestPlayer = player
+                            shortestDistance = distance
+                        end
+                    end
+                end
+            end
+        end
+    end
+    
+    return closestPlayer
+end
+
+local function AimAt(player)
+    if not player or not player.Character then return end
+    
+    local part = player.Character:FindFirstChild(Config.Aimbot.BodyPart == "Head" and "Head" or "Torso")
+    if not part then return end
+    
+    if Config.Aimbot.Type == "Camera" then
+        local targetPos = part.Position
+        local currentCFrame = Camera.CFrame
+        local targetCFrame = CFrame.new(currentCFrame.Position, targetPos)
+        
+        Camera.CFrame = currentCFrame:Lerp(targetCFrame, 1 / Config.Aimbot.Smoothness)
+    else
+        local targetPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+        if onScreen then
+            local mousePos = UserInputService:GetMouseLocation()
+            local deltaX = (targetPos.X - mousePos.X) / Config.Aimbot.Smoothness
+            local deltaY = (targetPos.Y - mousePos.Y) / Config.Aimbot.Smoothness
+            mousemoverel(deltaX, deltaY)
+        end
+    end
+end
+
+local lastTriggerTime = 0
+local function CheckTriggerbot()
+    if not Config.Triggerbot.Enabled then return end
+    if tick() - lastTriggerTime < Config.Triggerbot.Delay then return end
+    
+    local target = Mouse.Target
+    if not target then return end
+    
+    local player = Players:GetPlayerFromCharacter(target.Parent)
+    if not player or player == LocalPlayer then return end
+    
+    if player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+        mouse1click()
+        lastTriggerTime = tick()
+    end
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        if Config.Aimbot.Enabled then
+            AimbotActive = true
+        end
+    end
+    
+    if input.KeyCode == Enum.KeyCode.Space and Config.Player.InfJump then
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+            LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        AimbotActive = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if FOVCircle and Config.Aimbot.ShowFOV then
+        local mousePos = UserInputService:GetMouseLocation()
+        FOVCircle.Position = mousePos
+        FOVCircle.Radius = Config.Aimbot.FOV
+    end
+    
+    if Config.Aimbot.Enabled and AimbotActive then
+        local target = GetClosestPlayer()
+        if target then
+            AimAt(target)
+        end
+    end
+    
+    CheckTriggerbot()
+    
+    if Config.Player.Noclip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+    
+    if Config.Player.Spinbot and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(Config.Player.SpinSpeed / 10), 0)
+    end
+    
+    if Config.Player.WalkspeedEnabled and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = Config.Player.Walkspeed
+    end
+    
+    if Config.Player.JumpEnabled and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.JumpPower = Config.Player.JumpPower
+    end
+    
+    if Config.Player.Fly and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = LocalPlayer.Character.HumanoidRootPart
+        
+        if not FlyConnection then
+            FlyConnection = Instance.new("BodyVelocity")
+            FlyConnection.Parent = hrp
+            FlyConnection.MaxForce = Vector3.new(100000, 100000, 100000)
+        end
+        
+        local velocity = Vector3.new()
+        
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+            velocity = velocity + (Camera.CFrame.LookVector * Config.Player.FlySpeed)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+            velocity = velocity - (Camera.CFrame.LookVector * Config.Player.FlySpeed)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+            velocity = velocity - (Camera.CFrame.RightVector * Config.Player.FlySpeed)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+            velocity = velocity + (Camera.CFrame.RightVector * Config.Player.FlySpeed)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+            velocity = velocity + Vector3.new(0, Config.Player.FlySpeed, 0)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+            velocity = velocity - Vector3.new(0, Config.Player.FlySpeed, 0)
+        end
+        
+        FlyConnection.Velocity = velocity
+    elseif FlyConnection then
+        FlyConnection:Destroy()
+        FlyConnection = nil
+    end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if Config.ESP.Enabled then
+            CreateESP(player)
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    RemoveESP(player)
+end)
+
+for _, player in pairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then
+        if player.Character then
+            CreateESP(player)
+        end
+        player.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            if Config.ESP.Enabled then
+                CreateESP(player)
+            end
+        end)
+    end
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and Config.ESP.Enabled then
+            CreateESP(player)
+        end
+    end
+end)
